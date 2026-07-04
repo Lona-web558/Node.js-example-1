@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Proprietary Gateway Terminal Instance</title>
+    <style>
+        body { font-family: monospace; padding: 30px; background: #f4f6f9; color: #333; }
+        .terminal-box { background: #fff; padding: 25px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 400px; }
+        input { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; font-family: monospace;}
+        button { background: #111; color: #fff; border: none; padding: 12px; width: 100%; cursor: pointer; font-weight: bold;}
+        #console-log { margin-top: 20px; background: #000; color: #0f0; padding: 15px; border-radius: 4px; font-size: 11px; white-space: pre-wrap; display: none;}
+    </style>
+</head>
+<body>
+
+<div class="terminal-box">
+    <h2>Direct Bank Clearing Switch</h2>
+    <p style="font-size:11px; color:#666;">Test Core Routing using Visa prefix <b>4111</b> (Succeeds) or MasterCard prefix <b>5105</b> (Declines).</p>
+    <hr>
+    <form id="switch-form">
+        <label>Primary Account Number (PAN)</label>
+        <input type="text" id="card" placeholder="4111 2222 3333 4444" required>
+        
+        <label>Expiration Window (MM/YY)</label>
+        <input type="text" id="expiry" placeholder="12/29" required>
+        
+        <label>Card Security Code (CVV)</label>
+        <input type="password" id="cvv" placeholder="999" required>
+        
+        <label>Amount (USD)</label>
+        <input type="number" id="total" value="150.00" step="0.01" required>
+        
+        <button type="submit">Submit Core Clearing Request</button>
+    </form>
+
+    <div id="console-log"></div>
+</div>
+
+<script>
+    document.getElementById('switch-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const display = document.getElementById('console-log');
+        display.style.display = "block";
+        display.textContent = "Packing frames... Connecting to Local Clearing Node Link...\n";
+
+        const payload = {
+            cardNumber: document.getElementById('card').value.replace(/\s+/g, ''),
+            expiry: document.getElementById('expiry').value,
+            cvv: document.getElementById('cvv').value,
+            amount: document.getElementById('total').value
+        };
+
+        try {
+            const response = await fetch('/gateway/v1/authorize', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            display.textContent += `[Response Status Code: ${response.status}]\n` + JSON.stringify(data, null, 2);
+        } catch (err) {
+            display.textContent += `Network Transport Route Failure: ${err.message}`;
+        }
+    });
+</script>
+</body>
+</html>
